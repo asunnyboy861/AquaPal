@@ -1,6 +1,5 @@
 import SwiftUI
 import SwiftData
-import CloudKit
 
 @main
 struct AquaPalApp: App {
@@ -16,10 +15,9 @@ struct AquaPalApp: App {
         ])
         
         let iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
-        let iCloudAvailable = Self.checkICloudAvailability()
         
         let configuration: ModelConfiguration
-        if iCloudSyncEnabled && iCloudAvailable {
+        if iCloudSyncEnabled {
             configuration = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: false,
@@ -33,10 +31,6 @@ struct AquaPalApp: App {
                 isStoredInMemoryOnly: false,
                 allowsSave: true
             )
-            
-            if iCloudSyncEnabled && !iCloudAvailable {
-                UserDefaults.standard.set(false, forKey: "iCloudSyncEnabled")
-            }
         }
         
         do {
@@ -47,26 +41,6 @@ struct AquaPalApp: App {
         } catch {
             fatalError("Failed to initialize ModelContainer: \(error)")
         }
-    }
-    
-    private static func checkICloudAvailability() -> Bool {
-        let container = CKContainer(identifier: "iCloud.com.zzoutuo.AquaPal")
-        var isAvailable = false
-        
-        let semaphore = DispatchSemaphore(value: 0)
-        
-        Task {
-            do {
-                let status = try await container.accountStatus()
-                isAvailable = (status == .available)
-            } catch {
-                isAvailable = false
-            }
-            semaphore.signal()
-        }
-        
-        semaphore.wait()
-        return isAvailable
     }
 
     var body: some Scene {
