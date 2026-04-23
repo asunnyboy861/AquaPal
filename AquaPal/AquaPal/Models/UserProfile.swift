@@ -16,6 +16,7 @@ class UserProfile {
     var quickLog1: Double = 250
     var quickLog2: Double = 500
     var quickLog3: Double = 350
+    var iCloudSyncEnabled: Bool = false
 
     var activityLevel: ActivityLevel {
         get { ActivityLevel(rawValue: activityLevelRaw) ?? .moderate }
@@ -44,5 +45,6 @@ class UserProfile {
         self.quickLog1 = 250
         self.quickLog2 = 500
         self.quickLog3 = 350
+        self.iCloudSyncEnabled = false
     }
 }

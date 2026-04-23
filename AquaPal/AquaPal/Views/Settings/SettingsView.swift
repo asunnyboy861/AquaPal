@@ -20,6 +20,7 @@ struct SettingsView: View {
                 goalSection
                 reminderSection
                 unitsSection
+                iCloudSection
                 premiumSection
                 supportSection
                 legalSection
@@ -31,6 +32,11 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showContact) {
                 ContactSupportView()
+            }
+            .alert("iCloud Sync", isPresented: $viewModel.showSyncAlert) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text(viewModel.syncAlertMessage)
             }
         }
     }
@@ -96,6 +102,29 @@ struct SettingsView: View {
             ))
         } header: {
             Text(String(localized: "Units"))
+        }
+    }
+
+    private var iCloudSection: some View {
+        Section {
+            Toggle(String(localized: "iCloud Sync"), isOn: Binding(
+                get: { viewModel.iCloudSyncEnabled },
+                set: { _ in viewModel.toggleICloudSync() }
+            ))
+            
+            HStack {
+                Text(String(localized: "Status"))
+                Spacer()
+                Text(viewModel.getSyncStatusDescription())
+                    .foregroundStyle(viewModel.isICloudAvailable() ? Color.mintGreen : Color.textSecondary)
+                    .font(.caption)
+            }
+        } header: {
+            Text(String(localized: "Cloud Sync"))
+        } footer: {
+            Text("When enabled, your water logs, buddy progress, and settings will sync across all your devices signed in with the same Apple ID. Restart the app after changing this setting.")
+                .font(.caption)
+                .foregroundStyle(Color.textSecondary)
         }
     }
 

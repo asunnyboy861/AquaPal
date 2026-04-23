@@ -7,11 +7,16 @@ class SettingsViewModel {
     var profile: UserProfile?
     var isEditingGoal = false
     var newGoalAmount: String = ""
+    var iCloudSyncEnabled: Bool = false
+    var showSyncAlert = false
+    var syncAlertMessage = ""
 
     private var modelContext: ModelContext
+    private let syncManager = SyncManager.shared
 
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
+        self.iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
     }
 
     func load() {
@@ -19,6 +24,7 @@ class SettingsViewModel {
         if let target = profile?.dailyTarget {
             newGoalAmount = "\(Int(target))"
         }
+        iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
     }
 
     func updateDailyTarget(_ amount: Double) {
@@ -55,6 +61,39 @@ class SettingsViewModel {
         guard let amount = Double(newGoalAmount), amount > 0 else { return }
         updateDailyTarget(amount)
         isEditingGoal = false
+    }
+
+    func toggleICloudSync() {
+        if iCloudSyncEnabled {
+            iCloudSyncEnabled = false
+            UserDefaults.standard.set(false, forKey: "iCloudSyncEnabled")
+            syncAlertMessage = "iCloud sync has been disabled. Restart the app to apply changes."
+            showSyncAlert = true
+        } else {
+            if syncManager.isICloudAvailable {
+                iCloudSyncEnabled = true
+                UserDefaults.standard.set(true, forKey: "iCloudSyncEnabled")
+                syncAlertMessage = "iCloud sync has been enabled. Restart the app to start syncing your data."
+                showSyncAlert = true
+            } else {
+                syncManager.checkICloudStatus()
+                syncAlertMessage = syncManager.getSyncStatusDescription()
+                showSyncAlert = true
+            }
+        }
+        
+        if let profile = profile {
+            profile.iCloudSyncEnabled = iCloudSyncEnabled
+            try? modelContext.save()
+        }
+    }
+
+    func getSyncStatusDescription() -> String {
+        return syncManager.getSyncStatusDescription()
+    }
+
+    func isICloudAvailable() -> Bool {
+        return syncManager.isICloudAvailable
     }
 
     private func fetchProfile() -> UserProfile? {

@@ -7,7 +7,7 @@
 | HealthKit | ✅ Success | Auto (Build Settings) | None |
 | Push Notifications | ✅ Success | Auto (Entitlements) | None |
 | In-App Purchase | ✅ Success | Auto (Build Settings) | None |
-| iCloud/CloudKit | ✅ Success | Auto (Entitlements) | None |
+| iCloud/CloudKit | ✅ Success | Auto (Entitlements) | User toggle in Settings |
 
 ---
 
@@ -55,7 +55,8 @@
 - **Container ID**: `iCloud.com.zzoutuo.AquaPal`
 - **Services**: CloudKit
 - **Verification**: Build succeeded ✅
-- **Note**: CloudKit container configured for cross-device data synchronization. SwiftData models will sync automatically when CloudKit is enabled.
+- **Default Behavior**: iCloud sync is **disabled by default** (local storage only)
+- **User Control**: Users can enable iCloud sync in Settings → Cloud Sync
 
 **Entitlements File Content**:
 ```xml
@@ -79,13 +80,81 @@
 
 ---
 
+## iCloud Sync Implementation Details
+
+### Architecture Overview
+
+The app uses a **user-controlled iCloud sync** approach:
+
+1. **Default: Local Storage Only**
+   - All data stored locally using SwiftData
+   - No cloud sync until user explicitly enables it
+   - Privacy-first approach
+
+2. **User-Enabled iCloud Sync**
+   - Toggle in Settings → Cloud Sync section
+   - Requires iCloud account signed in
+   - Syncs water logs, buddy progress, and settings
+
+### Key Files
+
+| File | Purpose |
+|------|---------|
+| `SyncManager.swift` | Manages iCloud status and sync state |
+| `AquaPalApp.swift` | Dynamic ModelContainer configuration |
+| `SettingsViewModel.swift` | Handles sync toggle logic |
+| `SettingsView.swift` | UI for iCloud sync toggle |
+| `UserProfile.swift` | Stores `iCloudSyncEnabled` preference |
+
+### How It Works
+
+**App Launch** (`AquaPalApp.swift`):
+```swift
+let iCloudSyncEnabled = UserDefaults.standard.bool(forKey: "iCloudSyncEnabled")
+
+let configuration: ModelConfiguration
+if iCloudSyncEnabled {
+    // Use CloudKit container for sync
+    configuration = ModelConfiguration(
+        schema: schema,
+        groupContainer: .identifier("iCloud.com.zzoutuo.AquaPal"),
+        cloudKitDatabase: .private("iCloud.com.zzoutuo.AquaPal")
+    )
+} else {
+    // Local storage only (default)
+    configuration = ModelConfiguration(schema: schema)
+}
+```
+
+**Settings Toggle** (`SettingsViewModel.swift`):
+- Checks iCloud availability via `SyncManager`
+- Stores preference in `UserDefaults` and `UserProfile`
+- Shows alert prompting app restart
+
+**Sync Status Check** (`SyncManager.swift`):
+- Verifies iCloud account status
+- Checks CloudKit container accessibility
+- Provides user-friendly status messages
+
+### User Experience
+
+1. **First Launch**: Data stored locally only
+2. **Settings**: User sees "iCloud Sync" toggle (off by default)
+3. **Enable Sync**: 
+   - App checks iCloud availability
+   - If available: Shows "Restart app to enable sync" alert
+   - If not available: Shows error message (e.g., "No iCloud account")
+4. **After Restart**: Data syncs to iCloud
+
+---
+
 ## Summary Checklist
 
 ### All Capabilities Configured ✅
 - [x] HealthKit - Privacy descriptions configured, build successful
 - [x] Push Notifications - Entitlements configured, build successful
 - [x] In-App Purchase - StoreKit 2 integrated, build successful
-- [x] iCloud/CloudKit - Container configured, build successful
+- [x] iCloud/CloudKit - Container configured, user toggle implemented
 
 ---
 
@@ -108,6 +177,7 @@ Build settings verified:
 - Push Notifications entitlement present ✅
 - iCloud container configured ✅
 - StoreKit integration functional ✅
+- iCloud sync toggle implemented ✅
 
 ---
 
@@ -119,7 +189,12 @@ Build settings verified:
 
 3. **In-App Purchase**: Three-tier subscription model implemented (Monthly/Yearly/Lifetime). Paywall follows Apple IAP guidelines.
 
-4. **iCloud/CloudKit**: Container `iCloud.com.zzoutuo.AquaPal` is configured. SwiftData with CloudKit sync will automatically sync user data (water logs, buddy progress, settings) across devices signed in with the same Apple ID.
+4. **iCloud/CloudKit**: 
+   - Container `iCloud.com.zzoutuo.AquaPal` is configured
+   - **Default: Local storage only** (privacy-first)
+   - Users can enable sync in Settings
+   - Requires app restart to apply changes
+   - Syncs water logs, buddy progress, and settings across devices
 
 ---
 
